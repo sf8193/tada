@@ -1,14 +1,13 @@
 import SwiftUI
 
 struct FocusView: View {
-    @State private var tasks: [FDTask] = []
+    @State private var tasks: [TaskItem] = []
     @State private var currentIndex = 0
-    @State private var showCompleted = false
-    @State private var isLoading = true
-    @State private var dragOffset: CGFloat = 0
     @State private var isSplitting = false
+    @State private var dragOffset: CGFloat = 0
+    @State private var errorMessage: String?
 
-    private var currentTask: FDTask? {
+    private var currentTask: TaskItem? {
         guard !tasks.isEmpty, currentIndex < tasks.count else { return nil }
         return tasks[currentIndex]
     }
@@ -17,23 +16,24 @@ struct FocusView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if isLoading {
-                ProgressView()
-                    .tint(.white)
-            } else if let task = currentTask {
+            if let task = currentTask {
                 taskCard(task)
             } else {
                 emptyState
             }
         }
-        .onAppear { Task { await loadTasks() } }
+        .onAppear { loadTasks() }
+        .alert("Error", isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK") { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
     }
 
     // MARK: - Task Card
 
-    private func taskCard(_ task: FDTask) -> some View {
+    private func taskCard(_ task: TaskItem) -> some View {
         VStack(spacing: 0) {
-            // Priority badge
             HStack {
                 Text(task.priorityLabel)
                     .font(.caption)
@@ -58,7 +58,6 @@ struct FocusView: View {
 
             Spacer()
 
-            // Task title - big and centered
             Text(task.title)
                 .font(.system(size: 28, weight: .medium))
                 .foregroundColor(.white)
@@ -67,18 +66,12 @@ struct FocusView: View {
                 .offset(x: dragOffset)
                 .gesture(
                     DragGesture()
-                        .onChanged { value in
-                            dragOffset = value.translation.width
-                        }
+                        .onChanged { value in dragOffset = value.translation.width }
                         .onEnded { value in
                             if abs(value.translation.width) > 100 {
-                                withAnimation(.spring()) {
-                                    skipTask()
-                                }
+                                withAnimation(.spring()) { skipTask() }
                             }
-                            withAnimation(.spring()) {
-                                dragOffset = 0
-                            }
+                            withAnimation(.spring()) { dragOffset = 0 }
                         }
                 )
 
@@ -93,7 +86,6 @@ struct FocusView: View {
 
             Spacer()
 
-            // Done button - big and satisfying
             Button(action: { completeCurrentTask() }) {
                 Text("Done")
                     .font(.system(size: 24, weight: .semibold))
@@ -106,11 +98,9 @@ struct FocusView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
 
-            // Split button
             Button(action: { splitCurrentTask() }) {
                 if isSplitting {
-                    ProgressView()
-                        .tint(.gray)
+                    ProgressView().tint(.gray)
                 } else {
                     Text("Break it down")
                         .font(.subheadline)
@@ -120,13 +110,11 @@ struct FocusView: View {
             .disabled(isSplitting)
             .padding(.bottom, 8)
 
-            // Skip hint
             Text("swipe to skip")
                 .font(.caption2)
                 .foregroundColor(.gray.opacity(0.5))
                 .padding(.bottom, 24)
 
-            // Progress
             Text("\(currentIndex + 1) of \(tasks.count)")
                 .font(.caption2)
                 .foregroundColor(.gray.opacity(0.3))
@@ -150,29 +138,15 @@ struct FocusView: View {
 
     // MARK: - Actions
 
-    private func loadTasks() async {
-        isLoading = true
-        do {
-            tasks = try await APIClient.shared.fetchTasks()
-            currentIndex = 0
-        } catch {
-            print("Failed to load tasks: \(error)")
-        }
-        isLoading = false
+    private func loadTasks() {
+        tasks = TaskStore.shared.activeTasks()
+        if currentIndex >= tasks.count { currentIndex = 0 }
     }
 
     private func completeCurrentTask() {
         guard let task = currentTask else { return }
-        withAnimation(.spring(response: 0.3)) {
-            showCompleted = true
-        }
-
-        Task {
-            _ = try? await APIClient.shared.completeTask(id: task.id)
-            tasks.remove(at: currentIndex)
-            if currentIndex >= tasks.count { currentIndex = 0 }
-            showCompleted = false
-        }
+        TaskStore.shared.completeTask(task)
+        loadTasks()
     }
 
     private func splitCurrentTask() {
@@ -180,10 +154,11 @@ struct FocusView: View {
         isSplitting = true
         Task {
             do {
-                _ = try await APIClient.shared.splitTask(id: task.id)
-                await loadTasks()
+                let subtasks = try await AIService.shared.splitTask(title: task.title, notes: task.notes)
+                TaskStore.shared.splitTask(task, subtasks: subtasks)
+                loadTasks()
             } catch {
-                print("Failed to split task: \(error)")
+                errorMessage = error.localizedDescription
             }
             isSplitting = false
         }
@@ -194,5 +169,4 @@ struct FocusView: View {
             currentIndex = (currentIndex + 1) % tasks.count
         }
     }
-
 }

@@ -1,11 +1,22 @@
 import SwiftUI
+import SwiftData
 
 @main
 struct FocusDoApp: App {
+    let container: ModelContainer
+
+    init() {
+        let schema = Schema([TaskItem.self, EmailScanItem.self])
+        container = try! ModelContainer(for: schema)
+        TaskStore.shared.setup(container.mainContext)
+        NotificationService.requestPermission()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(.dark)
+                .modelContainer(container)
         }
     }
 }

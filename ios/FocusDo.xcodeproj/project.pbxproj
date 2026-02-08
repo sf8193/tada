@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		A10001 /* FocusDoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10001; };
 		A10002 /* Task.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10002; };
-		A10003 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10003; };
 		A10004 /* FocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10004; };
 		A10005 /* BrainDumpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10005; };
 		A10006 /* TaskListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10006; };
@@ -17,12 +16,16 @@
 		A10008 /* CallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10008; };
 		A10009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10009; };
 		A10010 /* SharedComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10011; };
+		A10011 /* Database.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10012; };
+		A10012 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10013; };
+		A10013 /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10014; };
+		A10014 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10015; };
+		A10015 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10016; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		B10001 /* FocusDoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusDoApp.swift; sourceTree = "<group>"; };
 		B10002 /* Task.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Task.swift; sourceTree = "<group>"; };
-		B10003 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		B10004 /* FocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusView.swift; sourceTree = "<group>"; };
 		B10005 /* BrainDumpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrainDumpView.swift; sourceTree = "<group>"; };
 		B10006 /* TaskListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskListView.swift; sourceTree = "<group>"; };
@@ -31,6 +34,11 @@
 		B10009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10010 /* FocusDo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusDo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10011 /* SharedComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedComponents.swift; sourceTree = "<group>"; };
+		B10012 /* Database.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Database.swift; sourceTree = "<group>"; };
+		B10013 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
+		B10014 /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
+		B10015 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B10016 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,7 +88,8 @@
 				B10006 /* TaskListView.swift */,
 				B10007 /* EmailView.swift */,
 				B10008 /* CallView.swift */,
-			B10011 /* SharedComponents.swift */,
+				B10011 /* SharedComponents.swift */,
+				B10015 /* SettingsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -88,7 +97,10 @@
 		D10005 /* Services */ = {
 			isa = PBXGroup;
 			children = (
-				B10003 /* APIClient.swift */,
+				B10012 /* Database.swift */,
+				B10013 /* KeychainService.swift */,
+				B10014 /* AIService.swift */,
+				B10016 /* NotificationService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -172,13 +184,17 @@
 			files = (
 				A10001 /* FocusDoApp.swift in Sources */,
 				A10002 /* Task.swift in Sources */,
-				A10003 /* APIClient.swift in Sources */,
 				A10004 /* FocusView.swift in Sources */,
 				A10005 /* BrainDumpView.swift in Sources */,
 				A10006 /* TaskListView.swift in Sources */,
 				A10007 /* EmailView.swift in Sources */,
 				A10008 /* CallView.swift in Sources */,
-			A10010 /* SharedComponents.swift in Sources */,
+				A10010 /* SharedComponents.swift in Sources */,
+				A10011 /* Database.swift in Sources */,
+				A10012 /* KeychainService.swift in Sources */,
+				A10013 /* AIService.swift in Sources */,
+				A10014 /* SettingsView.swift in Sources */,
+				A10015 /* NotificationService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

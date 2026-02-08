@@ -5,7 +5,7 @@ import AVFoundation
 struct BrainDumpView: View {
     @State private var text = ""
     @State private var isProcessing = false
-    @State private var createdTasks: [FDTask] = []
+    @State private var createdTasks: [TaskItem] = []
     @State private var showResults = false
     @State private var isRecording = false
     @State private var speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
@@ -13,6 +13,7 @@ struct BrainDumpView: View {
     @State private var recognitionTask: SFSpeechRecognitionTask?
     @State private var audioEngine = AVAudioEngine()
     @State private var textBeforeRecording = ""
+    @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -27,6 +28,11 @@ struct BrainDumpView: View {
             }
             .navigationTitle("Brain Dump")
             .navigationBarTitleDisplayMode(.large)
+            .alert("Error", isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+                Button("OK") { errorMessage = nil }
+            } message: {
+                Text(errorMessage ?? "")
+            }
         }
     }
 
@@ -41,7 +47,6 @@ struct BrainDumpView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 20)
 
-            // Text editor
             TextEditor(text: $text)
                 .font(.body)
                 .foregroundColor(.white)
@@ -53,9 +58,7 @@ struct BrainDumpView: View {
 
             Spacer().frame(height: 16)
 
-            // Mic + Organize buttons
             HStack(spacing: 12) {
-                // Mic button
                 Button(action: { toggleRecording() }) {
                     Image(systemName: isRecording ? "mic.fill" : "mic")
                         .font(.title2)
@@ -87,7 +90,7 @@ struct BrainDumpView: View {
 
             ScrollView {
                 LazyVStack(spacing: 8) {
-                    ForEach(createdTasks) { task in
+                    ForEach(createdTasks, id: \.id) { task in
                         HStack {
                             Circle()
                                 .fill(task.priorityColor)
@@ -214,11 +217,16 @@ struct BrainDumpView: View {
         isProcessing = true
         Task {
             do {
-                let result = try await APIClient.shared.brainDump(text: text)
-                createdTasks = result.tasks
+                let results = try await AIService.shared.organizeBrainDump(text: text)
+                let df = DateFormatter()
+                df.dateFormat = "yyyy-MM-dd"
+                let tasks = results.map { r in
+                    (title: r.title, notes: r.notes, priority: r.priority, minutes: r.minutes, deadline: r.deadline.flatMap { df.date(from: $0) })
+                }
+                createdTasks = TaskStore.shared.createBrainDumpTasks(tasks)
                 withAnimation { showResults = true }
             } catch {
-                print("Brain dump failed: \(error)")
+                errorMessage = error.localizedDescription
             }
             isProcessing = false
         }
@@ -229,5 +237,4 @@ struct BrainDumpView: View {
         createdTasks = []
         withAnimation { showResults = false }
     }
-
 }

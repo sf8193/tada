@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct TaskListView: View {
-    @State private var tasks: [FDTask] = []
-    @State private var isLoading = true
+    @State private var tasks: [TaskItem] = []
     @State private var showAddSheet = false
+    @State private var showSettings = false
     @State private var newTaskTitle = ""
     @State private var newTaskPriority = 3
     @State private var newTaskDeadline: Date? = nil
@@ -17,12 +17,17 @@ struct TaskListView: View {
             Color.black.ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 0) {
-                // Header
                 HStack {
                     Text("Tasks")
                         .font(.system(size: 34, weight: .bold))
                         .foregroundColor(.white)
                     Spacer()
+                    Button(action: { showSettings = true }) {
+                        Image(systemName: "gearshape")
+                            .font(.title2)
+                            .foregroundColor(.gray)
+                    }
+                    .padding(.trailing, 12)
                     Button(action: { showAddSheet = true }) {
                         Image(systemName: "plus")
                             .font(.title2)
@@ -33,28 +38,18 @@ struct TaskListView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 20)
 
-                if isLoading {
+                if tasks.isEmpty {
                     Spacer()
-                    HStack { Spacer(); ProgressView().tint(.white); Spacer() }
-                    Spacer()
-                } else if tasks.isEmpty {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        Text("No tasks yet")
-                            .foregroundColor(.gray)
-                        Spacer()
-                    }
+                    HStack { Spacer(); Text("No tasks yet").foregroundColor(.gray); Spacer() }
                     Spacer()
                 } else {
                     taskList
                 }
             }
         }
-        .sheet(isPresented: $showAddSheet) {
-            addTaskSheet
-        }
-        .onAppear { Task { await loadTasks() } }
+        .sheet(isPresented: $showAddSheet) { addTaskSheet }
+        .sheet(isPresented: $showSettings) { SettingsView() }
+        .onAppear { loadTasks() }
     }
 
     // MARK: - Task List
@@ -62,7 +57,7 @@ struct TaskListView: View {
     private var taskList: some View {
         ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(tasks) { task in
+                ForEach(tasks, id: \.id) { task in
                     taskRow(task)
                 }
             }
@@ -70,7 +65,7 @@ struct TaskListView: View {
         }
     }
 
-    private func taskRow(_ task: FDTask) -> some View {
+    private func taskRow(_ task: TaskItem) -> some View {
         HStack(spacing: 14) {
             Button(action: { complete(task) }) {
                 Circle()
@@ -110,7 +105,7 @@ struct TaskListView: View {
                     }
 
                     if task.recurrence != nil {
-                        Text("↻")
+                        Text("\u{21BB}")
                             .font(.caption2)
                             .foregroundColor(.gray)
                     }
@@ -145,31 +140,25 @@ struct TaskListView: View {
                             (3, "Medium", Color.white.opacity(0.6)),
                             (4, "Low", Color.gray)
                         ], id: \.0) { priority, label, color in
-                            optionButton(
-                                label,
-                                selected: newTaskPriority == priority,
-                                selectedColor: color
-                            ) { newTaskPriority = priority }
+                            optionButton(label, selected: newTaskPriority == priority, selectedColor: color) {
+                                newTaskPriority = priority
+                            }
                         }
                     }
 
                     // Recurrence
                     optionRow("Repeat") {
                         ForEach(["", "daily", "weekly", "monthly"], id: \.self) { option in
-                            optionButton(
-                                option.isEmpty ? "None" : option.capitalized,
-                                selected: newTaskRecurrence == option
-                            ) { newTaskRecurrence = option }
+                            optionButton(option.isEmpty ? "None" : option.capitalized, selected: newTaskRecurrence == option) {
+                                newTaskRecurrence = option
+                            }
                         }
                     }
 
                     // Deadline
                     optionRow("Deadline") {
                         ForEach(["", "today", "tomorrow", "pick"], id: \.self) { option in
-                            optionButton(
-                                deadlineLabel(option),
-                                selected: deadlineChoice == option
-                            ) {
+                            optionButton(deadlineLabel(option), selected: deadlineChoice == option) {
                                 deadlineChoice = option
                                 if option == "today" {
                                     newTaskDeadline = Date()
@@ -189,15 +178,10 @@ struct TaskListView: View {
                     }
 
                     if showDatePicker {
-                        DatePicker(
-                            "Due",
-                            selection: Binding(
-                                get: { newTaskDeadline ?? Date() },
-                                set: { newTaskDeadline = $0 }
-                            ),
-                            in: Date()...,
-                            displayedComponents: [.date]
-                        )
+                        DatePicker("Due", selection: Binding(
+                            get: { newTaskDeadline ?? Date() },
+                            set: { newTaskDeadline = $0 }
+                        ), in: Date()..., displayedComponents: [.date])
                         .datePickerStyle(.compact)
                         .colorScheme(.dark)
                     }
@@ -225,41 +209,7 @@ struct TaskListView: View {
         .presentationDetents([.medium])
     }
 
-    // MARK: - Actions
-
-    private func loadTasks() async {
-        isLoading = true
-        tasks = (try? await APIClient.shared.fetchTasks(filter: "all")) ?? []
-        isLoading = false
-    }
-
-    private func complete(_ task: FDTask) {
-        Task {
-            _ = try? await APIClient.shared.completeTask(id: task.id)
-            await loadTasks()
-        }
-    }
-
-    private func addTask() {
-        guard !newTaskTitle.isEmpty else { return }
-        let title = newTaskTitle
-        let priority = newTaskPriority
-        let deadline = newTaskDeadline
-        let notes = newTaskNotes.isEmpty ? nil : newTaskNotes
-        let recurrence = newTaskRecurrence.isEmpty ? nil : newTaskRecurrence
-        newTaskTitle = ""
-        newTaskPriority = 3
-        newTaskDeadline = nil
-        deadlineChoice = ""
-        showDatePicker = false
-        newTaskNotes = ""
-        newTaskRecurrence = ""
-        showAddSheet = false
-        Task {
-            _ = try? await APIClient.shared.createTask(title: title, priority: priority, notes: notes, deadline: deadline, recurrence: recurrence)
-            await loadTasks()
-        }
-    }
+    // MARK: - Helpers
 
     private func optionRow<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 6) {
@@ -293,4 +243,34 @@ struct TaskListView: View {
         }
     }
 
+    // MARK: - Actions
+
+    private func loadTasks() {
+        tasks = TaskStore.shared.allTasks()
+    }
+
+    private func complete(_ task: TaskItem) {
+        TaskStore.shared.completeTask(task)
+        loadTasks()
+    }
+
+    private func addTask() {
+        guard !newTaskTitle.isEmpty else { return }
+        TaskStore.shared.createTask(
+            title: newTaskTitle,
+            notes: newTaskNotes.isEmpty ? nil : newTaskNotes,
+            priority: newTaskPriority,
+            deadline: newTaskDeadline,
+            recurrence: newTaskRecurrence.isEmpty ? nil : newTaskRecurrence
+        )
+        newTaskTitle = ""
+        newTaskPriority = 3
+        newTaskDeadline = nil
+        deadlineChoice = ""
+        showDatePicker = false
+        newTaskNotes = ""
+        newTaskRecurrence = ""
+        showAddSheet = false
+        loadTasks()
+    }
 }

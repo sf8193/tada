@@ -8,13 +8,21 @@ struct CallView: View {
     @State private var callId: String?
     @State private var callStatus = ""
     @State private var transcript: String?
+    @State private var errorMessage: String?
+
+    private var hasVapiKeys: Bool {
+        KeychainService.get(key: KeychainService.vapiKey) != nil &&
+        KeychainService.get(key: KeychainService.vapiPhoneId) != nil
+    }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                if callId != nil {
+                if !hasVapiKeys {
+                    needsSetupView
+                } else if callId != nil {
                     callStatusView
                 } else {
                     callSetupView
@@ -22,6 +30,27 @@ struct CallView: View {
             }
             .navigationTitle("Call")
             .navigationBarTitleDisplayMode(.large)
+            .alert("Error", isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+                Button("OK") { errorMessage = nil }
+            } message: {
+                Text(errorMessage ?? "")
+            }
+        }
+    }
+
+    // MARK: - Needs Setup
+
+    private var needsSetupView: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "phone")
+                .font(.system(size: 40))
+                .foregroundColor(.gray.opacity(0.5))
+            Text("Add your Vapi API key\nin Settings to make calls")
+                .font(.subheadline)
+                .foregroundColor(.gray)
+                .multilineTextAlignment(.center)
+            Spacer()
         }
     }
 
@@ -35,7 +64,6 @@ struct CallView: View {
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
 
-            // Phone number
             TextField("Phone number", text: $phoneNumber)
                 .font(.title3)
                 .foregroundColor(.white)
@@ -44,7 +72,6 @@ struct CallView: View {
                 .background(Color.white.opacity(0.05))
                 .cornerRadius(12)
 
-            // What should AI do
             TextField("What should the AI do?", text: $taskDescription, axis: .vertical)
                 .font(.body)
                 .foregroundColor(.white)
@@ -53,7 +80,6 @@ struct CallView: View {
                 .background(Color.white.opacity(0.05))
                 .cornerRadius(12)
 
-            // Extra context (optional)
             TextField("Extra context (optional)", text: $context, axis: .vertical)
                 .font(.body)
                 .foregroundColor(.white)
@@ -76,7 +102,6 @@ struct CallView: View {
         VStack(spacing: 24) {
             Spacer()
 
-            // Animated indicator
             Circle()
                 .fill(statusColor)
                 .frame(width: 80, height: 80)
@@ -148,33 +173,79 @@ struct CallView: View {
         }
     }
 
+    // MARK: - Vapi API Calls
+
     private func makeCall() {
+        guard let apiKey = KeychainService.get(key: KeychainService.vapiKey),
+              let phoneId = KeychainService.get(key: KeychainService.vapiPhoneId) else {
+            errorMessage = "Vapi not configured. Add keys in Settings."
+            return
+        }
+
         isCallingInProgress = true
         Task {
             do {
-                let result = try await APIClient.shared.initiateCall(
-                    phoneNumber: phoneNumber,
-                    task: taskDescription,
-                    context: context.isEmpty ? nil : context
-                )
-                callId = result.id
-                callStatus = result.status
-                pollStatus()
+                let url = URL(string: "https://api.vapi.ai/call/phone")!
+                var req = URLRequest(url: url)
+                req.httpMethod = "POST"
+                req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+                req.setValue("application/json", forHTTPHeaderField: "content-type")
+
+                var body: [String: Any] = [
+                    "phoneNumberId": phoneId,
+                    "customer": ["number": phoneNumber],
+                    "assistant": [
+                        "firstMessage": "Hello, I'm calling on behalf of my user.",
+                        "model": [
+                            "provider": "anthropic",
+                            "model": "claude-sonnet-4-5-20250929",
+                            "messages": [
+                                ["role": "system", "content": "You are making a phone call. Task: \(taskDescription)\(context.isEmpty ? "" : "\nContext: \(context)")"]
+                            ]
+                        ]
+                    ]
+                ]
+
+                req.httpBody = try JSONSerialization.data(withJSONObject: body)
+                let (data, response) = try await URLSession.shared.data(for: req)
+
+                guard let http = response as? HTTPURLResponse, http.statusCode == 201 || http.statusCode == 200 else {
+                    let msg = String(data: data, encoding: .utf8) ?? "Call failed"
+                    throw NSError(domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: msg])
+                }
+
+                guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let id = json["id"] as? String else {
+                    throw NSError(domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: "Invalid response"])
+                }
+
+                callId = id
+                callStatus = (json["status"] as? String) ?? "queued"
+                pollStatus(apiKey: apiKey)
             } catch {
-                print("Call failed: \(error)")
+                errorMessage = error.localizedDescription
             }
             isCallingInProgress = false
         }
     }
 
-    private func pollStatus() {
+    private func pollStatus(apiKey: String) {
         guard let id = callId else { return }
         Task {
             while callStatus != "ended" && callStatus != "failed" {
                 try? await Task.sleep(for: .seconds(3))
-                if let status = try? await APIClient.shared.callStatus(id: id) {
-                    callStatus = status.status
-                    transcript = status.transcript
+                let url = URL(string: "https://api.vapi.ai/call/\(id)")!
+                var req = URLRequest(url: url)
+                req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+
+                if let (data, _) = try? await URLSession.shared.data(for: req),
+                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    if let status = json["status"] as? String {
+                        callStatus = status
+                    }
+                    if let t = json["transcript"] as? String {
+                        transcript = t
+                    }
                 }
             }
         }
