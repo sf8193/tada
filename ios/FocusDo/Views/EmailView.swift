@@ -81,30 +81,8 @@ struct EmailView: View {
                 .foregroundColor(.gray)
                 .multilineTextAlignment(.center)
 
-            Button(action: { scan() }) {
-                if isScanning {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(.black)
-                        Text("Scanning...")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(.black)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Color.white)
-                    .cornerRadius(16)
-                } else {
-                    Text("Scan Inbox")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(Color.white)
-                        .cornerRadius(16)
-                }
-            }
-            .disabled(isScanning)
-            .padding(.horizontal, 20)
+            AsyncButton("Scan Inbox", isLoading: isScanning) { scan() }
+                .padding(.horizontal, 20)
             Spacer()
         }
     }

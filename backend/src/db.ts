@@ -63,4 +63,19 @@ db.exec(`
   )
 `);
 
+// Helpers
+
+function formatTask(row: any) {
+  if (!row) return null;
+  return { ...row, is_done: row.is_done === 1 };
+}
+
+export function getTask(id: string) {
+  return formatTask(db.query("SELECT * FROM tasks WHERE id = ?").get(id));
+}
+
+export function getAllTasks(query: string) {
+  return (db.query(query).all() as any[]).map(formatTask);
+}
+
 export default db;

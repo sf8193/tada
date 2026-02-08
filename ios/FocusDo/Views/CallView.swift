@@ -64,30 +64,8 @@ struct CallView: View {
 
             Spacer()
 
-            // Call button
-            Button(action: { makeCall() }) {
-                if isCallingInProgress {
-                    ProgressView()
-                        .tint(.black)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(Color.white)
-                        .cornerRadius(16)
-                } else {
-                    HStack {
-                        Image(systemName: "phone.fill")
-                        Text("Make Call")
-                    }
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(.black)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(canCall ? Color.white : Color.gray)
-                    .cornerRadius(16)
-                }
-            }
-            .disabled(!canCall || isCallingInProgress)
-            .padding(.bottom, 24)
+            AsyncButton("Make Call", isLoading: isCallingInProgress, disabled: !canCall) { makeCall() }
+                .padding(.bottom, 24)
         }
         .padding(.horizontal, 16)
     }

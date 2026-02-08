@@ -65,26 +65,9 @@ struct BrainDumpView: View {
                         .cornerRadius(16)
                 }
 
-                // Organize button
-                Button(action: { organize() }) {
-                    if isProcessing {
-                        ProgressView()
-                            .tint(.black)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(Color.white)
-                            .cornerRadius(16)
-                    } else {
-                        Text("Organize")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(.black)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(text.isEmpty ? Color.gray : Color.white)
-                            .cornerRadius(16)
-                    }
+                AsyncButton("Organize", isLoading: isProcessing, disabled: text.isEmpty) {
+                    organize()
                 }
-                .disabled(text.isEmpty || isProcessing)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -107,7 +90,7 @@ struct BrainDumpView: View {
                     ForEach(createdTasks) { task in
                         HStack {
                             Circle()
-                                .fill(priorityColor(task.priority))
+                                .fill(task.priorityColor)
                                 .frame(width: 8, height: 8)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(task.title)
@@ -247,12 +230,4 @@ struct BrainDumpView: View {
         withAnimation { showResults = false }
     }
 
-    private func priorityColor(_ priority: Int) -> Color {
-        switch priority {
-        case 1: return .red
-        case 2: return .orange
-        case 3: return .white
-        default: return .gray
-        }
-    }
 }

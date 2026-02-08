@@ -16,6 +16,7 @@
 		A10007 /* EmailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10007; };
 		A10008 /* CallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10008; };
 		A10009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10009; };
+		A10010 /* SharedComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10011; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +30,7 @@
 		B10008 /* CallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallView.swift; sourceTree = "<group>"; };
 		B10009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10010 /* FocusDo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusDo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10011 /* SharedComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedComponents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +80,7 @@
 				B10006 /* TaskListView.swift */,
 				B10007 /* EmailView.swift */,
 				B10008 /* CallView.swift */,
+			B10011 /* SharedComponents.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -175,6 +178,7 @@
 				A10006 /* TaskListView.swift in Sources */,
 				A10007 /* EmailView.swift in Sources */,
 				A10008 /* CallView.swift in Sources */,
+			A10010 /* SharedComponents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

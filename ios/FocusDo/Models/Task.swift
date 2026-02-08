@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 struct FDTask: Codable, Identifiable {
     let id: String
@@ -88,6 +89,17 @@ struct EmailItem: Codable, Identifiable {
         case aiPriority = "ai_priority"
         case aiSuggestedAction = "ai_suggested_action"
         case needsResponse = "needs_response"
+    }
+}
+
+extension FDTask {
+    var priorityColor: Color {
+        switch priority {
+        case 1: return .red
+        case 2: return .orange
+        case 3: return .white.opacity(0.6)
+        default: return .gray
+        }
     }
 }
 

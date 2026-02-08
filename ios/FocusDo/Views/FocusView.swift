@@ -39,7 +39,7 @@ struct FocusView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .tracking(2)
-                    .foregroundColor(priorityColor(task.priority))
+                    .foregroundColor(task.priorityColor)
                 Spacer()
                 if let dl = task.deadlineLabel {
                     Text(dl)
@@ -195,12 +195,4 @@ struct FocusView: View {
         }
     }
 
-    private func priorityColor(_ priority: Int) -> Color {
-        switch priority {
-        case 1: return .red
-        case 2: return .orange
-        case 3: return .white.opacity(0.6)
-        default: return .gray
-        }
-    }
 }

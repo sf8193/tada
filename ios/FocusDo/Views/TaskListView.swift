@@ -94,7 +94,7 @@ struct TaskListView: View {
                     Text(task.priorityLabel)
                         .font(.caption2)
                         .fontWeight(.bold)
-                        .foregroundColor(priorityColor(task.priority))
+                        .foregroundColor(task.priorityColor)
 
                     if !task.timeEstimate.isEmpty {
                         Text(task.timeEstimate)
@@ -133,19 +133,9 @@ struct TaskListView: View {
                 Color.black.ignoresSafeArea()
 
                 VStack(spacing: 16) {
-                    TextField("What needs doing?", text: $newTaskTitle)
-                        .font(.title3)
-                        .foregroundColor(.white)
-                        .padding(14)
-                        .background(Color.white.opacity(0.1))
-                        .cornerRadius(12)
+                    StyledField(placeholder: "What needs doing?", text: $newTaskTitle)
 
-                    TextField("Notes (optional)", text: $newTaskNotes)
-                        .font(.subheadline)
-                        .foregroundColor(.white)
-                        .padding(14)
-                        .background(Color.white.opacity(0.1))
-                        .cornerRadius(12)
+                    StyledField(placeholder: "Notes (optional)", text: $newTaskNotes, font: .subheadline)
 
                     // Priority
                     optionRow("Priority") {
@@ -250,13 +240,6 @@ struct TaskListView: View {
         }
     }
 
-    private func delete(_ task: FDTask) {
-        Task {
-            try? await APIClient.shared.deleteTask(id: task.id)
-            await loadTasks()
-        }
-    }
-
     private func addTask() {
         guard !newTaskTitle.isEmpty else { return }
         let title = newTaskTitle
@@ -310,12 +293,4 @@ struct TaskListView: View {
         }
     }
 
-    private func priorityColor(_ priority: Int) -> Color {
-        switch priority {
-        case 1: return .red
-        case 2: return .orange
-        case 3: return .white.opacity(0.6)
-        default: return .gray
-        }
-    }
 }
