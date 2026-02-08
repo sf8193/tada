@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>FocusDo needs local network access to connect to the backend server.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>FocusDo uses speech recognition to transcribe your brain dumps.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>FocusDo needs microphone access for voice dictation.</string>
+</dict>
+</plist>

@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.db
+.DS_Store
+# iOS
+ios/FocusDo.xcodeproj/xcuserdata/
+ios/FocusDo.xcodeproj/project.xcworkspace/xcuserdata/
