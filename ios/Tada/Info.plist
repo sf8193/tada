@@ -8,10 +8,10 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>FocusDo needs local network access to connect to the backend server.</string>
+	<string>Tada needs local network access to connect to the backend server.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>FocusDo uses speech recognition to transcribe your brain dumps.</string>
+	<string>Tada uses speech recognition to transcribe your brain dumps.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>FocusDo needs microphone access for voice dictation.</string>
+	<string>Tada needs microphone access for voice dictation.</string>
 </dict>
 </plist>

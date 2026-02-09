@@ -35,12 +35,12 @@ enum KeychainService {
     }
 
     // Key constants
-    static let anthropicKey = "com.focusdo.anthropic-api-key"
-    static let geminiKey = "com.focusdo.gemini-api-key"
-    static let vapiKey = "com.focusdo.vapi-api-key"
-    static let vapiPhoneId = "com.focusdo.vapi-phone-id"
-    static let googleClientId = "com.focusdo.google-client-id"
-    static let googleAccessToken = "com.focusdo.google-access-token"
-    static let googleRefreshToken = "com.focusdo.google-refresh-token"
-    static let gmailLastScan = "com.focusdo.gmail-last-scan"
+    static let anthropicKey = "com.tada.anthropic-api-key"
+    static let geminiKey = "com.tada.gemini-api-key"
+    static let vapiKey = "com.tada.vapi-api-key"
+    static let vapiPhoneId = "com.tada.vapi-phone-id"
+    static let googleClientId = "com.tada.google-client-id"
+    static let googleAccessToken = "com.tada.google-access-token"
+    static let googleRefreshToken = "com.tada.google-refresh-token"
+    static let gmailLastScan = "com.tada.gmail-last-scan"
 }

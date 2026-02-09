@@ -1,4 +1,4 @@
-# FocusDo Design System
+# Tada Design System
 
 All iOS views must follow this guide. When building new features or modifying existing ones, reference these patterns to keep the app visually consistent.
 

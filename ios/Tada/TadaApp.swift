@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct FocusDoApp: App {
+struct TadaApp: App {
     let container: ModelContainer
 
     init() {

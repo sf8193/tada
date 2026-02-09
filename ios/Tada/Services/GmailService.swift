@@ -26,7 +26,7 @@ class GmailService: NSObject, ASWebAuthenticationPresentationContextProviding {
     // 1. Go to console.cloud.google.com → create project
     // 2. Enable Gmail API
     // 3. Create OAuth consent screen (external, add gmail.readonly scope)
-    // 4. Create credentials → OAuth client ID → iOS → bundle ID: com.focusdo.app
+    // 4. Create credentials → OAuth client ID → iOS → bundle ID: com.tada.app
     // 5. Paste the client ID below
     static let googleClientId = "729965159571-op4ouftj5apkpk6j0stvkbuudapidsjq.apps.googleusercontent.com"
 

@@ -1,4 +1,4 @@
-# FocusDo
+# Tada
 
 ADHD-friendly task management app. iOS (SwiftUI + SwiftData) with a Hono/Bun backend.
 
