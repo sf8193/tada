@@ -14,6 +14,8 @@ struct BrainDumpView: View {
     @State private var audioEngine = AVAudioEngine()
     @State private var textBeforeRecording = ""
     @State private var errorMessage: String?
+    @State private var showSettings = false
+    @State private var needsAPIKey = false
 
     var body: some View {
         NavigationStack {
@@ -29,10 +31,16 @@ struct BrainDumpView: View {
             .navigationTitle("Brain Dump")
             .navigationBarTitleDisplayMode(.large)
             .alert("Error", isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-                Button("OK") { errorMessage = nil }
+                if needsAPIKey {
+                    Button("Open Settings") { showSettings = true; errorMessage = nil }
+                    Button("Cancel", role: .cancel) { errorMessage = nil }
+                } else {
+                    Button("OK") { errorMessage = nil }
+                }
             } message: {
                 Text(errorMessage ?? "")
             }
+            .sheet(isPresented: $showSettings) { SettingsView() }
         }
     }
 
@@ -226,6 +234,11 @@ struct BrainDumpView: View {
                 createdTasks = TaskStore.shared.createBrainDumpTasks(tasks)
                 withAnimation { showResults = true }
             } catch {
+                if case AIError.noAPIKey = error {
+                    needsAPIKey = true
+                } else {
+                    needsAPIKey = false
+                }
                 errorMessage = error.localizedDescription
             }
             isProcessing = false

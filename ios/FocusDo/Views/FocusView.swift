@@ -6,6 +6,8 @@ struct FocusView: View {
     @State private var isSplitting = false
     @State private var dragOffset: CGFloat = 0
     @State private var errorMessage: String?
+    @State private var showSettings = false
+    @State private var needsAPIKey = false
 
     private var currentTask: TaskItem? {
         guard !tasks.isEmpty, currentIndex < tasks.count else { return nil }
@@ -24,10 +26,16 @@ struct FocusView: View {
         }
         .onAppear { loadTasks() }
         .alert("Error", isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("OK") { errorMessage = nil }
+            if needsAPIKey {
+                Button("Open Settings") { showSettings = true; errorMessage = nil }
+                Button("Cancel", role: .cancel) { errorMessage = nil }
+            } else {
+                Button("OK") { errorMessage = nil }
+            }
         } message: {
             Text(errorMessage ?? "")
         }
+        .sheet(isPresented: $showSettings) { SettingsView() }
     }
 
     // MARK: - Task Card
@@ -64,8 +72,9 @@ struct FocusView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
                 .offset(x: dragOffset)
+                .contentShape(Rectangle())
                 .gesture(
-                    DragGesture()
+                    DragGesture(minimumDistance: 20)
                         .onChanged { value in dragOffset = value.translation.width }
                         .onEnded { value in
                             if abs(value.translation.width) > 100 {
@@ -145,6 +154,7 @@ struct FocusView: View {
 
     private func completeCurrentTask() {
         guard let task = currentTask else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         TaskStore.shared.completeTask(task)
         loadTasks()
     }
@@ -158,6 +168,11 @@ struct FocusView: View {
                 TaskStore.shared.splitTask(task, subtasks: subtasks)
                 loadTasks()
             } catch {
+                if case AIError.noAPIKey = error {
+                    needsAPIKey = true
+                } else {
+                    needsAPIKey = false
+                }
                 errorMessage = error.localizedDescription
             }
             isSplitting = false

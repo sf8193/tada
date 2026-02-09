@@ -6,7 +6,7 @@ struct FocusDoApp: App {
     let container: ModelContainer
 
     init() {
-        let schema = Schema([TaskItem.self, EmailScanItem.self])
+        let schema = Schema([TaskItem.self, EmailScanItem.self, UserMemory.self])
         container = try! ModelContainer(for: schema)
         TaskStore.shared.setup(container.mainContext)
         NotificationService.requestPermission()
@@ -22,9 +22,18 @@ struct FocusDoApp: App {
 }
 
 struct ContentView: View {
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @State private var selectedTab = 0
 
     var body: some View {
+        if !hasCompletedOnboarding {
+            OnboardingView()
+        } else {
+            mainTabs
+        }
+    }
+
+    private var mainTabs: some View {
         TabView(selection: $selectedTab) {
             FocusView()
                 .tabItem {

@@ -153,6 +153,24 @@ struct CallView: View {
 
     // MARK: - Helpers
 
+    private func modelConfig() -> [String: Any] {
+        let prompt = "You are making a phone call. Task: \(taskDescription)\(context.isEmpty ? "" : "\nContext: \(context)")"
+        let hasAnthropic = KeychainService.get(key: KeychainService.anthropicKey) != nil
+        if hasAnthropic {
+            return [
+                "provider": "anthropic",
+                "model": "claude-sonnet-4-5-20250929",
+                "messages": [["role": "system", "content": prompt]]
+            ]
+        } else {
+            return [
+                "provider": "google",
+                "model": "gemini-2.0-flash",
+                "messages": [["role": "system", "content": prompt]]
+            ]
+        }
+    }
+
     private var canCall: Bool {
         !phoneNumber.isEmpty && !taskDescription.isEmpty
     }
@@ -196,13 +214,7 @@ struct CallView: View {
                     "customer": ["number": phoneNumber],
                     "assistant": [
                         "firstMessage": "Hello, I'm calling on behalf of my user.",
-                        "model": [
-                            "provider": "anthropic",
-                            "model": "claude-sonnet-4-5-20250929",
-                            "messages": [
-                                ["role": "system", "content": "You are making a phone call. Task: \(taskDescription)\(context.isEmpty ? "" : "\nContext: \(context)")"]
-                            ]
-                        ]
+                        "model": modelConfig()
                     ]
                 ]
 

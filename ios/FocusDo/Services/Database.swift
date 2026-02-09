@@ -5,7 +5,7 @@ import SwiftUI
 // MARK: - SwiftData Models
 
 @Model
-final class TaskItem {
+final class TaskItem: Identifiable {
     @Attribute(.unique) var id: String
     var title: String
     var notes: String?
@@ -66,6 +66,25 @@ final class EmailScanItem {
         self.aiPriority = 3
         self.needsResponse = false
         self.scannedAt = Date()
+    }
+}
+
+@Model
+final class UserMemory: Identifiable {
+    @Attribute(.unique) var id: String
+    var category: String
+    var content: String
+    var createdAt: Date
+    var lastUsedAt: Date
+    var useCount: Int
+
+    init(category: String, content: String) {
+        self.id = UUID().uuidString
+        self.category = category
+        self.content = content
+        self.createdAt = Date()
+        self.lastUsedAt = Date()
+        self.useCount = 0
     }
 }
 
@@ -216,6 +235,45 @@ final class TaskStore {
                 source: "claude",
                 estimatedMinutes: t.minutes
             )
+        }
+    }
+
+    // MARK: - Memories
+
+    func allMemories(limit: Int = 20) -> [UserMemory] {
+        guard let ctx = modelContext else { return [] }
+        var descriptor = FetchDescriptor<UserMemory>(sortBy: [
+            SortDescriptor(\.lastUsedAt, order: .reverse)
+        ])
+        descriptor.fetchLimit = limit
+        return (try? ctx.fetch(descriptor)) ?? []
+    }
+
+    @discardableResult
+    func createMemory(category: String, content: String) -> UserMemory {
+        let memory = UserMemory(category: category, content: content)
+        modelContext?.insert(memory)
+        try? modelContext?.save()
+        return memory
+    }
+
+    func markMemoryUsed(_ memory: UserMemory) {
+        memory.lastUsedAt = Date()
+        memory.useCount += 1
+        try? modelContext?.save()
+    }
+
+    func pruneMemories(maxCount: Int = 50) {
+        guard let ctx = modelContext else { return }
+        let descriptor = FetchDescriptor<UserMemory>(sortBy: [
+            SortDescriptor(\.lastUsedAt, order: .reverse)
+        ])
+        let all = (try? ctx.fetch(descriptor)) ?? []
+        if all.count > maxCount {
+            for memory in all.dropFirst(maxCount) {
+                ctx.delete(memory)
+            }
+            try? ctx.save()
         }
     }
 }

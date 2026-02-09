@@ -11,6 +11,15 @@ struct TaskListView: View {
     @State private var showDatePicker = false
     @State private var newTaskNotes = ""
     @State private var newTaskRecurrence = ""
+    @State private var completingIds: Set<String> = []
+    @State private var editingTask: TaskItem?
+    @State private var editTitle = ""
+    @State private var editNotes = ""
+    @State private var editPriority = 3
+    @State private var editDeadline: Date? = nil
+    @State private var editDeadlineChoice = ""
+    @State private var editShowDatePicker = false
+    @State private var editRecurrence = ""
 
     var body: some View {
         ZStack {
@@ -49,40 +58,69 @@ struct TaskListView: View {
         }
         .sheet(isPresented: $showAddSheet) { addTaskSheet }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(item: $editingTask) { _ in editTaskSheet }
         .onAppear { loadTasks() }
     }
 
     // MARK: - Task List
 
     private var taskList: some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(tasks, id: \.id) { task in
-                    taskRow(task)
-                }
+        List {
+            ForEach(tasks, id: \.id) { task in
+                taskRow(task)
+                    .listRowBackground(Color.white.opacity(0.05))
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) { delete(task) } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        .tint(.red)
+                    }
+                    .swipeActions(edge: .leading) {
+                        Button { complete(task) } label: {
+                            Label("Done", systemImage: "checkmark")
+                        }
+                        .tint(.green)
+                    }
             }
-            .padding(.horizontal, 20)
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
     }
 
     private func taskRow(_ task: TaskItem) -> some View {
-        HStack(spacing: 14) {
+        let isCompleting = completingIds.contains(task.id)
+
+        return HStack(spacing: 14) {
             Button(action: { complete(task) }) {
-                Circle()
-                    .strokeBorder(Color.white.opacity(0.3), lineWidth: 2)
-                    .frame(width: 26, height: 26)
+                ZStack {
+                    Circle()
+                        .strokeBorder(isCompleting ? Color.white : Color.white.opacity(0.3), lineWidth: 2)
+                        .frame(width: 26, height: 26)
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 26, height: 26)
+                        .scaleEffect(isCompleting ? 1 : 0.001)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.black)
+                        .scaleEffect(isCompleting ? 1 : 0.001)
+                }
             }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(task.title)
                     .font(.body)
-                    .foregroundColor(.white)
+                    .foregroundColor(isCompleting ? .gray : .white)
+                    .strikethrough(isCompleting, color: .gray)
 
                 if let notes = task.notes, !notes.isEmpty {
                     Text(notes)
                         .font(.caption)
                         .foregroundColor(.gray)
                         .lineLimit(1)
+                        .opacity(isCompleting ? 0.3 : 1)
                 }
 
                 HStack(spacing: 6) {
@@ -110,14 +148,15 @@ struct TaskListView: View {
                             .foregroundColor(.gray)
                     }
                 }
+                .opacity(isCompleting ? 0.3 : 1)
             }
+            .contentShape(Rectangle())
+            .onTapGesture { startEditing(task) }
 
             Spacer()
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 14)
-        .background(Color.white.opacity(0.05))
-        .cornerRadius(12)
+        .padding(.vertical, 8)
+        .animation(.easeInOut(duration: 0.3), value: isCompleting)
     }
 
     // MARK: - Add Task Sheet
@@ -209,6 +248,92 @@ struct TaskListView: View {
         .presentationDetents([.medium])
     }
 
+    // MARK: - Edit Task Sheet
+
+    private var editTaskSheet: some View {
+        NavigationStack {
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                VStack(spacing: 16) {
+                    StyledField(placeholder: "Task title", text: $editTitle)
+
+                    StyledField(placeholder: "Notes (optional)", text: $editNotes, font: .subheadline)
+
+                    optionRow("Priority") {
+                        ForEach([
+                            (1, "Urgent", Color.red),
+                            (2, "High", Color.orange),
+                            (3, "Medium", Color.white.opacity(0.6)),
+                            (4, "Low", Color.gray)
+                        ], id: \.0) { priority, label, color in
+                            optionButton(label, selected: editPriority == priority, selectedColor: color) {
+                                editPriority = priority
+                            }
+                        }
+                    }
+
+                    optionRow("Repeat") {
+                        ForEach(["", "daily", "weekly", "monthly"], id: \.self) { option in
+                            optionButton(option.isEmpty ? "None" : option.capitalized, selected: editRecurrence == option) {
+                                editRecurrence = option
+                            }
+                        }
+                    }
+
+                    optionRow("Deadline") {
+                        ForEach(["", "today", "tomorrow", "pick"], id: \.self) { option in
+                            optionButton(deadlineLabel(option), selected: editDeadlineChoice == option) {
+                                editDeadlineChoice = option
+                                if option == "today" {
+                                    editDeadline = Date()
+                                    editShowDatePicker = false
+                                } else if option == "tomorrow" {
+                                    editDeadline = Calendar.current.date(byAdding: .day, value: 1, to: Date())
+                                    editShowDatePicker = false
+                                } else if option == "pick" {
+                                    editShowDatePicker = true
+                                    editDeadline = editDeadline ?? Date()
+                                } else {
+                                    editDeadline = nil
+                                    editShowDatePicker = false
+                                }
+                            }
+                        }
+                    }
+
+                    if editShowDatePicker {
+                        DatePicker("Due", selection: Binding(
+                            get: { editDeadline ?? Date() },
+                            set: { editDeadline = $0 }
+                        ), in: Date()..., displayedComponents: [.date])
+                        .datePickerStyle(.compact)
+                        .colorScheme(.dark)
+                    }
+
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+            }
+            .navigationTitle("Edit Task")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { editingTask = nil }
+                        .foregroundColor(.gray)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Save") { saveEdit() }
+                        .foregroundColor(.white)
+                        .fontWeight(.semibold)
+                        .disabled(editTitle.isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
     // MARK: - Helpers
 
     private func optionRow<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -250,7 +375,53 @@ struct TaskListView: View {
     }
 
     private func complete(_ task: TaskItem) {
-        TaskStore.shared.completeTask(task)
+        guard !completingIds.contains(task.id) else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        withAnimation { completingIds.insert(task.id) }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            TaskStore.shared.completeTask(task)
+            withAnimation {
+                completingIds.remove(task.id)
+                loadTasks()
+            }
+        }
+    }
+
+    private func delete(_ task: TaskItem) {
+        TaskStore.shared.deleteTask(task)
+        loadTasks()
+    }
+
+    private func startEditing(_ task: TaskItem) {
+        editTitle = task.title
+        editNotes = task.notes ?? ""
+        editPriority = task.priority
+        editDeadline = task.deadline
+        editRecurrence = task.recurrence ?? ""
+        editShowDatePicker = false
+        if task.deadline != nil {
+            let cal = Calendar.current
+            if cal.isDateInToday(task.deadline!) { editDeadlineChoice = "today" }
+            else if cal.isDateInTomorrow(task.deadline!) { editDeadlineChoice = "tomorrow" }
+            else { editDeadlineChoice = "pick"; editShowDatePicker = true }
+        } else {
+            editDeadlineChoice = ""
+        }
+        editingTask = task
+    }
+
+    private func saveEdit() {
+        guard let task = editingTask, !editTitle.isEmpty else { return }
+        task.title = editTitle
+        task.notes = editNotes.isEmpty ? nil : editNotes
+        task.priority = editPriority
+        task.deadline = editDeadline
+        task.recurrence = editRecurrence.isEmpty ? nil : editRecurrence
+        NotificationService.cancel(for: task.id)
+        NotificationService.schedule(for: task)
+        try? TaskStore.shared.modelContext?.save()
+        editingTask = nil
         loadTasks()
     }
 

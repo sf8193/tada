@@ -39,4 +39,8 @@ enum KeychainService {
     static let geminiKey = "com.focusdo.gemini-api-key"
     static let vapiKey = "com.focusdo.vapi-api-key"
     static let vapiPhoneId = "com.focusdo.vapi-phone-id"
+    static let googleClientId = "com.focusdo.google-client-id"
+    static let googleAccessToken = "com.focusdo.google-access-token"
+    static let googleRefreshToken = "com.focusdo.google-refresh-token"
+    static let gmailLastScan = "com.focusdo.gmail-last-scan"
 }

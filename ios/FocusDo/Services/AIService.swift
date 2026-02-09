@@ -1,5 +1,12 @@
 import Foundation
 
+struct EmailReplyDraft {
+    let emailIndex: Int
+    let needsReply: Bool
+    let replyText: String?
+    let reason: String
+}
+
 enum AIError: LocalizedError {
     case noAPIKey
     case parseError
@@ -74,6 +81,127 @@ actor AIService {
                 minutes: m,
                 deadline: dict["deadline"] as? String
             )
+        }
+    }
+
+    // MARK: - Analyze Emails
+
+    func analyzeEmails(_ emails: [(subject: String, sender: String, snippet: String)]) async throws -> [(index: Int, needsAction: Bool, suggestedAction: String?, priority: Int)] {
+        let emailList = emails.enumerated().map { i, e in
+            "[\(i)] From: \(e.sender)\nSubject: \(e.subject)\nPreview: \(e.snippet)"
+        }.joined(separator: "\n\n")
+
+        let prompt = """
+        Analyze these emails and determine which ones need action (reply, follow up, schedule, etc.).
+
+        \(emailList)
+
+        For each email, determine:
+        - index: the email number
+        - needsAction: true if the person needs to do something
+        - suggestedAction: brief description of what to do (null if no action)
+        - priority: 1=urgent, 2=high, 3=medium, 4=low
+
+        Skip newsletters, promotions, and automated notifications (needsAction: false).
+
+        Respond with ONLY a JSON array, no other text:
+        [{"index": 0, "needsAction": true, "suggestedAction": "Reply to confirm meeting", "priority": 2}]
+        """
+        let array = try await askAI(prompt: prompt)
+        return array.compactMap { dict in
+            guard let idx = dict["index"] as? Int,
+                  let needs = dict["needsAction"] as? Bool else { return nil }
+            return (
+                index: idx,
+                needsAction: needs,
+                suggestedAction: dict["suggestedAction"] as? String,
+                priority: (dict["priority"] as? Int) ?? 3
+            )
+        }
+    }
+
+    // MARK: - Email Reply Drafts
+
+    func generateEmailReplies(
+        emails: [(subject: String, sender: String, senderName: String, snippet: String)],
+        existingMemories: [UserMemory] = []
+    ) async throws -> [EmailReplyDraft] {
+        let emailList = emails.enumerated().map { i, e in
+            "[\(i)] From: \(e.senderName) <\(e.sender)>\nSubject: \(e.subject)\nPreview: \(e.snippet)"
+        }.joined(separator: "\n\n")
+
+        let emailMemories = existingMemories.filter {
+            $0.category == "email_style" || $0.category == "email_tone" || $0.category == "preference"
+        }
+        let memoryList = emailMemories.prefix(10).map { "- \($0.content)" }.joined(separator: "\n")
+
+        let prompt = """
+        You are drafting email replies on behalf of the user. Be concise, professional, and friendly.
+        \(memoryList.isEmpty ? "" : "\nIMPORTANT - Things I know about how this user writes emails:\n\(memoryList)\nMatch their style closely.\n")
+        These emails were flagged as needing action during triage:
+
+        \(emailList)
+
+        For each email:
+        - Decide if it actually needs a reply (some just need a task, not a reply)
+        - If it needs a reply, draft a short, natural response (2-4 sentences max)
+        - Include a brief reason for your decision
+
+        Respond with ONLY a JSON array, no other text:
+        [{"emailIndex": 0, "needsReply": true, "replyText": "Hi, thanks for reaching out...", "reason": "Confirming meeting time"}]
+
+        For emails that don't need a reply, set needsReply to false and replyText to null.
+        """
+
+        let array = try await askAI(prompt: prompt)
+        return array.compactMap { dict in
+            guard let idx = dict["emailIndex"] as? Int,
+                  let needs = dict["needsReply"] as? Bool,
+                  let reason = dict["reason"] as? String else { return nil }
+            return EmailReplyDraft(
+                emailIndex: idx,
+                needsReply: needs,
+                replyText: dict["replyText"] as? String,
+                reason: reason
+            )
+        }
+    }
+
+    func learnFromEmailEdit(
+        originalDraft: String,
+        userVersion: String,
+        emailSubject: String,
+        emailSender: String
+    ) async throws -> [(category: String, content: String)] {
+        let prompt = """
+        I drafted an email reply for a user, but they edited it before sending. Analyze what they changed and identify 1-2 observations about their email writing preferences I should remember for next time.
+
+        Context: Replying to "\(emailSubject)" from \(emailSender)
+
+        MY DRAFT:
+        \(originalDraft)
+
+        WHAT THE USER ACTUALLY SENT:
+        \(userVersion)
+
+        Focus on concrete, reusable patterns like:
+        - Tone preferences (formal vs casual, warm vs direct)
+        - Greeting/sign-off style
+        - Length preference (shorter/longer)
+        - How they address people
+        - Things they add or remove consistently
+
+        Respond with ONLY a JSON array of observations, no other text:
+        [{"category": "email_style", "content": "User prefers shorter, more direct replies without pleasantries"}]
+
+        Only include genuinely useful observations. If the edit was minor or context-specific, return an empty array [].
+        """
+
+        let array = try await askAI(prompt: prompt)
+        return array.compactMap { dict in
+            guard let cat = dict["category"] as? String,
+                  let content = dict["content"] as? String else { return nil }
+            return (category: cat, content: content)
         }
     }
 
