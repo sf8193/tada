@@ -16,13 +16,20 @@
 		A10008 /* CallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10008; };
 		A10009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10009; };
 		A10010 /* SharedComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10011; };
-		A10011 /* Database.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10012; };
+		A10011 /* TaskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10012; };
 		A10012 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10013; };
 		A10013 /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10014; };
 		A10014 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10015; };
 		A10015 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10016; };
 		A10016 /* GmailService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10017; };
 		A10017 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10018; };
+		A10018 /* TaskItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10019; };
+		A10019 /* EmailScanItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10020; };
+		A10020 /* UserMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10021; };
+		A10021 /* TaskFormFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10022; };
+		A10022 /* EmailTriageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10023; };
+		A10023 /* EmailDraftsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10024; };
+		A10024 /* EmailSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10025; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,13 +43,20 @@
 		B10009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10010 /* FocusDo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusDo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10011 /* SharedComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedComponents.swift; sourceTree = "<group>"; };
-		B10012 /* Database.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Database.swift; sourceTree = "<group>"; };
+		B10012 /* TaskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskStore.swift; sourceTree = "<group>"; };
 		B10013 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
 		B10014 /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
 		B10015 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B10016 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		B10017 /* GmailService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GmailService.swift; sourceTree = "<group>"; };
 		B10018 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		B10019 /* TaskItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskItem.swift; sourceTree = "<group>"; };
+		B10020 /* EmailScanItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailScanItem.swift; sourceTree = "<group>"; };
+		B10021 /* UserMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserMemory.swift; sourceTree = "<group>"; };
+		B10022 /* TaskFormFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskFormFields.swift; sourceTree = "<group>"; };
+		B10023 /* EmailTriageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailTriageView.swift; sourceTree = "<group>"; };
+		B10024 /* EmailDraftsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailDraftsView.swift; sourceTree = "<group>"; };
+		B10025 /* EmailSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailSummaryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,6 +94,9 @@
 			isa = PBXGroup;
 			children = (
 				B10002 /* Task.swift */,
+				B10019 /* TaskItem.swift */,
+				B10020 /* EmailScanItem.swift */,
+				B10021 /* UserMemory.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -95,6 +112,10 @@
 				B10011 /* SharedComponents.swift */,
 				B10015 /* SettingsView.swift */,
 				B10018 /* OnboardingView.swift */,
+				B10022 /* TaskFormFields.swift */,
+				B10023 /* EmailTriageView.swift */,
+				B10024 /* EmailDraftsView.swift */,
+				B10025 /* EmailSummaryView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -102,7 +123,7 @@
 		D10005 /* Services */ = {
 			isa = PBXGroup;
 			children = (
-				B10012 /* Database.swift */,
+				B10012 /* TaskStore.swift */,
 				B10013 /* KeychainService.swift */,
 				B10014 /* AIService.swift */,
 				B10016 /* NotificationService.swift */,
@@ -196,13 +217,20 @@
 				A10007 /* EmailView.swift in Sources */,
 				A10008 /* CallView.swift in Sources */,
 				A10010 /* SharedComponents.swift in Sources */,
-				A10011 /* Database.swift in Sources */,
+				A10011 /* TaskStore.swift in Sources */,
 				A10012 /* KeychainService.swift in Sources */,
 				A10013 /* AIService.swift in Sources */,
 				A10014 /* SettingsView.swift in Sources */,
 				A10015 /* NotificationService.swift in Sources */,
 				A10016 /* GmailService.swift in Sources */,
 				A10017 /* OnboardingView.swift in Sources */,
+				A10018 /* TaskItem.swift in Sources */,
+				A10019 /* EmailScanItem.swift in Sources */,
+				A10020 /* UserMemory.swift in Sources */,
+				A10021 /* TaskFormFields.swift in Sources */,
+				A10022 /* EmailTriageView.swift in Sources */,
+				A10023 /* EmailDraftsView.swift in Sources */,
+				A10024 /* EmailSummaryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

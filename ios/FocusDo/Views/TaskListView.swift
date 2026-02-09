@@ -166,65 +166,16 @@ struct TaskListView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                VStack(spacing: 16) {
-                    StyledField(placeholder: "What needs doing?", text: $newTaskTitle)
-
-                    StyledField(placeholder: "Notes (optional)", text: $newTaskNotes, font: .subheadline)
-
-                    // Priority
-                    optionRow("Priority") {
-                        ForEach([
-                            (1, "Urgent", Color.red),
-                            (2, "High", Color.orange),
-                            (3, "Medium", Color.white.opacity(0.6)),
-                            (4, "Low", Color.gray)
-                        ], id: \.0) { priority, label, color in
-                            optionButton(label, selected: newTaskPriority == priority, selectedColor: color) {
-                                newTaskPriority = priority
-                            }
-                        }
-                    }
-
-                    // Recurrence
-                    optionRow("Repeat") {
-                        ForEach(["", "daily", "weekly", "monthly"], id: \.self) { option in
-                            optionButton(option.isEmpty ? "None" : option.capitalized, selected: newTaskRecurrence == option) {
-                                newTaskRecurrence = option
-                            }
-                        }
-                    }
-
-                    // Deadline
-                    optionRow("Deadline") {
-                        ForEach(["", "today", "tomorrow", "pick"], id: \.self) { option in
-                            optionButton(deadlineLabel(option), selected: deadlineChoice == option) {
-                                deadlineChoice = option
-                                if option == "today" {
-                                    newTaskDeadline = Date()
-                                    showDatePicker = false
-                                } else if option == "tomorrow" {
-                                    newTaskDeadline = Calendar.current.date(byAdding: .day, value: 1, to: Date())
-                                    showDatePicker = false
-                                } else if option == "pick" {
-                                    showDatePicker = true
-                                    newTaskDeadline = newTaskDeadline ?? Date()
-                                } else {
-                                    newTaskDeadline = nil
-                                    showDatePicker = false
-                                }
-                            }
-                        }
-                    }
-
-                    if showDatePicker {
-                        DatePicker("Due", selection: Binding(
-                            get: { newTaskDeadline ?? Date() },
-                            set: { newTaskDeadline = $0 }
-                        ), in: Date()..., displayedComponents: [.date])
-                        .datePickerStyle(.compact)
-                        .colorScheme(.dark)
-                    }
-
+                VStack(spacing: 0) {
+                    TaskFormFields(
+                        title: $newTaskTitle,
+                        notes: $newTaskNotes,
+                        priority: $newTaskPriority,
+                        deadline: $newTaskDeadline,
+                        deadlineChoice: $deadlineChoice,
+                        showDatePicker: $showDatePicker,
+                        recurrence: $newTaskRecurrence
+                    )
                     Spacer()
                 }
                 .padding(.horizontal, 20)
@@ -255,62 +206,17 @@ struct TaskListView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                VStack(spacing: 16) {
-                    StyledField(placeholder: "Task title", text: $editTitle)
-
-                    StyledField(placeholder: "Notes (optional)", text: $editNotes, font: .subheadline)
-
-                    optionRow("Priority") {
-                        ForEach([
-                            (1, "Urgent", Color.red),
-                            (2, "High", Color.orange),
-                            (3, "Medium", Color.white.opacity(0.6)),
-                            (4, "Low", Color.gray)
-                        ], id: \.0) { priority, label, color in
-                            optionButton(label, selected: editPriority == priority, selectedColor: color) {
-                                editPriority = priority
-                            }
-                        }
-                    }
-
-                    optionRow("Repeat") {
-                        ForEach(["", "daily", "weekly", "monthly"], id: \.self) { option in
-                            optionButton(option.isEmpty ? "None" : option.capitalized, selected: editRecurrence == option) {
-                                editRecurrence = option
-                            }
-                        }
-                    }
-
-                    optionRow("Deadline") {
-                        ForEach(["", "today", "tomorrow", "pick"], id: \.self) { option in
-                            optionButton(deadlineLabel(option), selected: editDeadlineChoice == option) {
-                                editDeadlineChoice = option
-                                if option == "today" {
-                                    editDeadline = Date()
-                                    editShowDatePicker = false
-                                } else if option == "tomorrow" {
-                                    editDeadline = Calendar.current.date(byAdding: .day, value: 1, to: Date())
-                                    editShowDatePicker = false
-                                } else if option == "pick" {
-                                    editShowDatePicker = true
-                                    editDeadline = editDeadline ?? Date()
-                                } else {
-                                    editDeadline = nil
-                                    editShowDatePicker = false
-                                }
-                            }
-                        }
-                    }
-
-                    if editShowDatePicker {
-                        DatePicker("Due", selection: Binding(
-                            get: { editDeadline ?? Date() },
-                            set: { editDeadline = $0 }
-                        ), in: Date()..., displayedComponents: [.date])
-                        .datePickerStyle(.compact)
-                        .colorScheme(.dark)
-                    }
-
+                VStack(spacing: 0) {
+                    TaskFormFields(
+                        title: $editTitle,
+                        notes: $editNotes,
+                        priority: $editPriority,
+                        deadline: $editDeadline,
+                        deadlineChoice: $editDeadlineChoice,
+                        showDatePicker: $editShowDatePicker,
+                        recurrence: $editRecurrence,
+                        titlePlaceholder: "Task title"
+                    )
                     Spacer()
                 }
                 .padding(.horizontal, 20)
@@ -332,40 +238,6 @@ struct TaskListView: View {
             }
         }
         .presentationDetents([.medium])
-    }
-
-    // MARK: - Helpers
-
-    private func optionRow<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(spacing: 6) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundColor(.gray)
-                .frame(width: 70, alignment: .leading)
-            content()
-        }
-    }
-
-    private func optionButton(_ label: String, selected: Bool, selectedColor: Color = .white, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(.caption)
-                .fontWeight(selected ? .bold : .regular)
-                .foregroundColor(selected ? .black : .white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .background(selected ? selectedColor : Color.white.opacity(0.1))
-                .cornerRadius(10)
-        }
-    }
-
-    private func deadlineLabel(_ option: String) -> String {
-        switch option {
-        case "today": return "Today"
-        case "tomorrow": return "Tomorrow"
-        case "pick": return "Pick"
-        default: return "None"
-        }
     }
 
     // MARK: - Actions

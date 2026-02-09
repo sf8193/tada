@@ -1,5 +1,49 @@
 import SwiftUI
 
+// MARK: - Option Row (label + horizontal button row)
+
+struct OptionRow<Content: View>: View {
+    let label: String
+    let content: Content
+
+    init(_ label: String, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundColor(.gray)
+                .frame(width: 70, alignment: .leading)
+            content
+        }
+    }
+}
+
+// MARK: - Option Button (selectable pill)
+
+struct OptionButton: View {
+    let label: String
+    let selected: Bool
+    var selectedColor: Color = .white
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(.caption)
+                .fontWeight(selected ? .bold : .regular)
+                .foregroundColor(selected ? .black : .white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(selected ? selectedColor : Color.white.opacity(0.1))
+                .cornerRadius(10)
+        }
+    }
+}
+
 // MARK: - Async Button (loading state button)
 
 struct AsyncButton: View {

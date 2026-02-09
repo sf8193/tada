@@ -1,34 +1,38 @@
 import SwiftUI
 
+// MARK: - Shared Types
+
+struct TriageEmail: Identifiable {
+    let id: String
+    let threadId: String
+    let subject: String
+    let sender: String
+    let senderName: String
+    let snippet: String
+    let date: Date
+    let aiSuggestion: String?
+    let aiPriority: Int
+}
+
+struct DraftedReply: Identifiable {
+    let id = UUID()
+    let email: TriageEmail
+    let originalText: String
+    var replyText: String
+    let reason: String
+    var status: DraftStatus = .pending
+    var wasEdited: Bool { replyText != originalText }
+}
+
+enum DraftStatus {
+    case pending, sending, sent, failed
+}
+
+// MARK: - Email View (coordinator)
+
 struct EmailView: View {
     enum Phase {
         case connect, ready, scanning, triaging, finishingEmails, summary
-    }
-
-    struct TriageEmail: Identifiable {
-        let id: String
-        let threadId: String
-        let subject: String
-        let sender: String
-        let senderName: String
-        let snippet: String
-        let date: Date
-        let aiSuggestion: String?
-        let aiPriority: Int
-    }
-
-    struct DraftedReply: Identifiable {
-        let id = UUID()
-        let email: TriageEmail
-        let originalText: String
-        var replyText: String
-        let reason: String
-        var status: DraftStatus = .pending
-        var wasEdited: Bool { replyText != originalText }
-    }
-
-    enum DraftStatus {
-        case pending, sending, sent, failed
     }
 
     @State private var phase: Phase = .connect
@@ -39,7 +43,6 @@ struct EmailView: View {
     @State private var totalScanned = 0
     @State private var skippedCount = 0
     @State private var createdTasks: [TaskItem] = []
-    @State private var dragOffset: CGFloat = 0
     @State private var errorMessage: String?
     @State private var showSettings = false
     @State private var needsAPIKey = false
@@ -65,9 +68,33 @@ struct EmailView: View {
                 case .connect: connectView
                 case .ready: readyView
                 case .scanning: scanningView
-                case .triaging: triageView
-                case .finishingEmails: finishingEmailsView
-                case .summary: summaryView
+                case .triaging:
+                    if let email = currentEmail {
+                        EmailTriageView(
+                            email: email,
+                            currentIndex: currentIndex,
+                            totalCount: triageEmails.count,
+                            onAddTask: { addTaskFromCurrent() },
+                            onSkip: { skipCurrent() },
+                            onTrash: { trashCurrent() },
+                            onReply: { draftReplyForCurrent() }
+                        )
+                    }
+                case .finishingEmails:
+                    EmailDraftsView(
+                        draftedReplies: $draftedReplies,
+                        isDraftingReplies: isDraftingReplies,
+                        onSendDraft: { sendDraft(at: $0) },
+                        onNext: { dismissDraftAndAdvance() }
+                    )
+                case .summary:
+                    EmailSummaryView(
+                        createdTasks: createdTasks,
+                        totalScanned: totalScanned,
+                        skippedCount: skippedCount,
+                        onScanNew: { resetAndScanAgain() },
+                        onRescanAll: { rescanAll() }
+                    )
                 }
             }
         }
@@ -152,363 +179,6 @@ struct EmailView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity)
-    }
-
-    // MARK: - Triage Card
-
-    private var triageView: some View {
-        VStack(spacing: 0) {
-            if let email = currentEmail {
-                // Sender + date
-                HStack {
-                    Text(email.senderName)
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                    Spacer()
-                    Text(relativeDate(email.date))
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                }
-                .padding(.horizontal, 32)
-                .padding(.top, 20)
-
-                Spacer()
-
-                // Swipeable content
-                VStack(spacing: 0) {
-                    // Subject
-                    Text(email.subject)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
-
-                    // Snippet
-                    Text(email.snippet)
-                        .font(.subheadline)
-                        .foregroundColor(.gray)
-                        .lineLimit(3)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
-                        .padding(.top, 12)
-
-                    Spacer().frame(height: 24)
-
-                    // AI suggestion chip
-                    if let suggestion = email.aiSuggestion {
-                        HStack(spacing: 8) {
-                            Circle()
-                                .fill(priorityColor(email.aiPriority))
-                                .frame(width: 8, height: 8)
-                            Text(suggestion)
-                                .font(.subheadline)
-                                .foregroundColor(.white)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.08))
-                        .cornerRadius(12)
-                        .padding(.horizontal, 32)
-                    }
-                }
-                .offset(x: dragOffset)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 20)
-                        .onChanged { value in dragOffset = value.translation.width }
-                        .onEnded { value in
-                            if value.translation.width > 100 {
-                                withAnimation(.spring()) { addTaskFromCurrent() }
-                            } else if value.translation.width < -100 {
-                                withAnimation(.spring()) { skipCurrent() }
-                            }
-                            withAnimation(.spring()) { dragOffset = 0 }
-                        }
-                )
-
-                Spacer()
-
-                // Action buttons
-                HStack(spacing: 10) {
-                    Button { trashCurrent() } label: {
-                        Image(systemName: "trash")
-                            .font(.title3)
-                            .foregroundColor(.red.opacity(0.8))
-                            .frame(width: 50, height: 56)
-                            .background(Color.white.opacity(0.08))
-                            .cornerRadius(16)
-                    }
-
-                    Button { skipCurrent() } label: {
-                        Text("Skip")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(16)
-                    }
-
-                    Button { draftReplyForCurrent() } label: {
-                        Text("Reply")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(16)
-                    }
-
-                    Button { addTaskFromCurrent() } label: {
-                        Text("Add Task")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.black)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(Color.white)
-                            .cornerRadius(16)
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
-
-                // Swipe hint + counter
-                Text("swipe to skip or add")
-                    .font(.caption2)
-                    .foregroundColor(.gray.opacity(0.5))
-                    .padding(.bottom, 8)
-
-                Text("\(currentIndex + 1) of \(triageEmails.count)")
-                    .font(.caption2)
-                    .foregroundColor(.gray.opacity(0.3))
-                    .padding(.bottom, 16)
-            }
-        }
-    }
-
-    // MARK: - Finishing Emails (AI Drafted Replies)
-
-    private var finishingEmailsView: some View {
-        VStack(spacing: 0) {
-            if isDraftingReplies {
-                Spacer()
-                VStack(spacing: 16) {
-                    ProgressView()
-                        .tint(.white)
-                        .scaleEffect(1.5)
-                    Text("Drafting replies...")
-                        .font(.subheadline)
-                        .foregroundColor(.gray)
-                }
-                .frame(maxWidth: .infinity)
-                Spacer()
-            } else if draftedReplies.isEmpty {
-                Spacer()
-                Text("No reply needed")
-                    .font(.title3)
-                    .foregroundColor(.white)
-                Text("AI doesn't think this one needs a response")
-                    .font(.subheadline)
-                    .foregroundColor(.gray)
-                Spacer()
-                Button(action: { dismissDraftAndAdvance() }) {
-                    Text("Next")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(Color.white)
-                        .cornerRadius(14)
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        ForEach(Array(draftedReplies.enumerated()), id: \.element.id) { index, draft in
-                            draftCard(draft, at: index)
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                }
-
-                Button(action: { dismissDraftAndAdvance() }) {
-                    Text("Next")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(Color.white)
-                        .cornerRadius(14)
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-            }
-        }
-    }
-
-    private func draftCard(_ draft: DraftedReply, at index: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(draft.email.senderName)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.white)
-                Spacer()
-                Text(draft.reason)
-                    .font(.caption2)
-                    .foregroundColor(.gray)
-            }
-
-            Text(draft.email.subject)
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundColor(.white.opacity(0.8))
-
-            TextEditor(text: $draftedReplies[index].replyText)
-                .font(.subheadline)
-                .foregroundColor(.white)
-                .scrollContentBackground(.hidden)
-                .padding(8)
-                .frame(minHeight: 100)
-                .background(Color.white.opacity(0.06))
-                .cornerRadius(10)
-                .disabled(draft.status == .sent)
-
-            HStack(spacing: 8) {
-                Button(action: { sendDraft(at: index) }) {
-                    HStack(spacing: 4) {
-                        if draft.status == .sending {
-                            ProgressView().tint(.black).scaleEffect(0.7)
-                        }
-                        Text(draft.status == .sent ? "Sent" : "Send")
-                    }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.black)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 40)
-                    .background(draft.status == .sent ? Color.green : Color.white)
-                    .cornerRadius(10)
-                }
-                .disabled(draft.status == .sending || draft.status == .sent)
-
-                Button(action: {
-                    UIPasteboard.general.string = draft.replyText
-                }) {
-                    Text("Copy")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 40)
-                        .background(Color.white.opacity(0.1))
-                        .cornerRadius(10)
-                }
-            }
-
-            if draft.wasEdited && draft.status != .sent {
-                Text("Edited — we'll learn from your changes")
-                    .font(.caption2)
-                    .foregroundColor(.white.opacity(0.4))
-            }
-
-            if draft.status == .failed {
-                Text("Failed to send")
-                    .font(.caption2)
-                    .foregroundColor(.red)
-            }
-        }
-        .padding(16)
-        .background(Color.white.opacity(0.05))
-        .cornerRadius(14)
-    }
-
-    // MARK: - Summary
-
-    private var summaryView: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 8) {
-                if !createdTasks.isEmpty {
-                    Text("\(createdTasks.count) task\(createdTasks.count == 1 ? "" : "s") created")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.white)
-                } else if totalScanned == 0 {
-                    Text("All caught up")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.white)
-                } else {
-                    Text("Inbox clear")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.white)
-                }
-
-                if totalScanned == 0 {
-                    Text("No new emails since last scan")
-                        .font(.subheadline)
-                        .foregroundColor(.gray)
-                } else {
-                    Text("\(totalScanned) emails scanned\(skippedCount > 0 ? " · \(skippedCount) auto-skipped" : "")")
-                        .font(.subheadline)
-                        .foregroundColor(.gray)
-                }
-            }
-            .padding(.top, 10)
-            .padding(.bottom, 20)
-
-            if !createdTasks.isEmpty {
-                ScrollView {
-                    LazyVStack(spacing: 6) {
-                        ForEach(createdTasks, id: \.id) { task in
-                            HStack(spacing: 12) {
-                                Circle()
-                                    .fill(task.priorityColor)
-                                    .frame(width: 8, height: 8)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(task.title)
-                                        .font(.subheadline)
-                                        .foregroundColor(.white)
-                                    if let notes = task.notes, !notes.isEmpty {
-                                        Text(notes)
-                                            .font(.caption)
-                                            .foregroundColor(.gray)
-                                            .lineLimit(1)
-                                    }
-                                }
-                                Spacer()
-                            }
-                            .padding(.vertical, 10)
-                            .padding(.horizontal, 14)
-                            .background(Color.white.opacity(0.05))
-                            .cornerRadius(10)
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-            } else {
-                Spacer()
-            }
-
-            Button(action: { resetAndScanAgain() }) {
-                Text("Scan new")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(Color.white.opacity(0.1))
-                    .cornerRadius(14)
-            }
-            .padding(.horizontal, 20)
-
-            Button(action: { rescanAll() }) {
-                Text("Rescan all emails")
-                    .font(.caption)
-                    .foregroundColor(.gray)
-            }
-            .padding(.bottom, 24)
-        }
     }
 
     // MARK: - Actions
@@ -795,26 +465,5 @@ struct EmailView: View {
     private func rescanAll() {
         GmailService.shared.clearScannedEmails()
         startScan()
-    }
-
-    // MARK: - Helpers
-
-    private func priorityColor(_ priority: Int) -> Color {
-        switch priority {
-        case 1: return .red
-        case 2: return .orange
-        case 3: return .white.opacity(0.6)
-        default: return .gray
-        }
-    }
-
-    private func relativeDate(_ date: Date) -> String {
-        let interval = Date().timeIntervalSince(date)
-        if interval < 3600 { return "\(Int(interval / 60))m ago" }
-        if interval < 86400 { return "\(Int(interval / 3600))h ago" }
-        if interval < 172800 { return "Yesterday" }
-        let df = DateFormatter()
-        df.dateFormat = "MMM d"
-        return df.string(from: date)
     }
 }
